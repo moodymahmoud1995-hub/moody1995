@@ -234,7 +234,20 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (::web.isInitialized && loaded) web.evaluateJavascript("window.bwResume && window.bwResume()", null)
+        if (::web.isInitialized) {
+            web.onResume()
+            web.resumeTimers()
+            if (loaded) web.evaluateJavascript("window.bwResume && window.bwResume()", null)
+        }
+    }
+
+    // التطبيق في الخلفية: الواجهة بتقف خالص (بطارية ونت) — الإشعارات ليها خدمة لوحدها
+    override fun onPause() {
+        if (::web.isInitialized) {
+            web.onPause()
+            web.pauseTimers()
+        }
+        super.onPause()
     }
 
     override fun onNewIntent(intent: Intent) {
