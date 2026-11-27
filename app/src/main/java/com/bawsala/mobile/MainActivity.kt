@@ -107,8 +107,7 @@ class MainActivity : AppCompatActivity() {
             override fun onReceivedHttpError(view: WebView, req: WebResourceRequest, resp: WebResourceResponse) {
                 if (req.isForMainFrame && resp.statusCode == 403) {
                     loaded = false
-                    showError("الكمبيوتر رفض الاتصال.\n\nاتأكد إن Tailscale شغال على الموبايل — بوصلة بيقبل بس الأجهزة " +
-                              "اللي جوه Tailscale (أو الواي فاي لو سامح بيه في إعدادات الموبايل على الكمبيوتر).")
+                    showError(refusedText())
                 }
             }
 
@@ -175,6 +174,11 @@ class MainActivity : AppCompatActivity() {
                "• لو أول مرة: ويندوز ممكن يكون سأل «Allow access» لبوصلة — لازم توافق"
     }
 
+    private fun refusedText(): String =
+        "الكمبيوتر رد بس رفض الاتصال من الموبايل ده.\n\n" +
+        "اتأكد إن Tailscale شغال (Connected) على الموبايل — بوصلة بيقبل بس الأجهزة اللي جوه Tailscale " +
+        "(أو نفس الواي فاي لو فعّلت «اسمح بالاتصال من نفس الواي فاي» في نافذة 📱 الموبايل على الكمبيوتر)."
+
     private fun showError(msg: String) {
         errText.text = msg
         errBox.visibility = View.VISIBLE
@@ -190,6 +194,7 @@ class MainActivity : AppCompatActivity() {
         io.execute {
             var good = ""
             var revoked = false
+            var refused = false
             for (h in hosts) {
                 val r = Net.ping(h, prefs.port, prefs.token)
                 if (r.ok) {
@@ -197,10 +202,12 @@ class MainActivity : AppCompatActivity() {
                     good = h
                     break
                 }
+                if (r.code == 403) refused = true             // الكمبيوتر رد بس رافض الجهاز ده (مش من Tailscale)
             }
             main.post {
                 connecting = false
                 when {
+                    good.isEmpty() && refused -> showError(refusedText())
                     good.isEmpty() -> showError(unreachableText())
                     revoked -> {
                         prefs.clearPairing()

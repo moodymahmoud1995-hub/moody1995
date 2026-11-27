@@ -5,6 +5,9 @@ on:
     branches: [ bawsala-mobile ]
   workflow_dispatch:
 
+permissions:
+  contents: write          # عشان ينشر الـ APK في Releases
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -49,3 +52,19 @@ jobs:
           name: Bawsala-Mobile
           path: out/Bawsala-Mobile.apk
           retention-days: 60
+
+      # الـ APK بيتنشر في Releases: اللينك ده دايمًا بيجيب آخر نسخة (وبوصلة على الكمبيوتر بيعرضه كـ QR)
+      # https://github.com/<owner>/<repo>/releases/latest/download/Bawsala-Mobile.apk
+      - name: Publish release
+        if: github.ref == 'refs/heads/bawsala-mobile'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(sed -n 's/.*versionName *= *"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -1)
+          TAG="mobile-v${VER}"
+          NOTES="تطبيق بوصلة للموبايل (أندرويد 8 وأحدث). نزّل Bawsala-Mobile.apk وسطّبه، وبعدين اربطه من بوصلة على الكمبيوتر: 📱 الموبايل ← اربط موبايل جديد."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/Bawsala-Mobile.apk --clobber
+          else
+            gh release create "$TAG" out/Bawsala-Mobile.apk --target "$GITHUB_SHA" --title "بوصلة للموبايل ${VER}" --notes "$NOTES" --latest
+          fi

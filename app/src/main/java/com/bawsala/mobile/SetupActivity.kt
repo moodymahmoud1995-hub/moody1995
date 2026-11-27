@@ -59,7 +59,7 @@ class SetupActivity : AppCompatActivity() {
         steps.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12))
         steps.addView(Ui.text(this,
             "١. سطّب Tailscale على الكمبيوتر والموبايل وسجّل فيهم بنفس الإيميل، وخليه شغال.\n" +
-            "٢. في بوصلة على الكمبيوتر دوس «📱 الموبايل» فوق ← «اربط موبايل».\n" +
+            "٢. في بوصلة على الكمبيوتر دوس «📱 الموبايل» فوق ← «اربط موبايل جديد».\n" +
             "٣. امسح المربع اللي هيظهر بالكاميرا — أو اكتب العنوان والكود بإيدك تحت.",
             14.5f, Ui.TEXT))
         col.addView(steps, Ui.full(this, 18))
