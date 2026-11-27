@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#FF0D1117</color>
+    <color name="panel">#FF151B23</color>
+    <color name="accent">#FFD4A72C</color>
+    <color name="text">#FFE6EDF3</color>
+    <color name="muted">#FF8B98A9</color>
+    <color name="buy">#FF22C55E</color>
+    <color name="sell">#FFEF4444</color>
+    <color name="ic_bg">#FF0D1117</color>
+</resources>
