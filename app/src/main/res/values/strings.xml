@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">بوصلة</string>
+    <string name="widget_name">بوصلة — الصفقات لايف</string>
+    <string name="widget_desc">ربح النهارده والعائم والصفقات المفتوحة من غير ما تفتح التطبيق</string>
 </resources>

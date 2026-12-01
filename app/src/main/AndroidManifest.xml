@@ -59,8 +59,21 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Keeps a live connection to the user's own PC trading monitor to deliver its alerts" />
+                android:value="Keeps a live connection to the user's own PC trading monitor to deliver its alerts and show the user's open trades live on the lock screen and home-screen widget" />
         </service>
+
+        <!-- L10: مربع بوصلة على الشاشة الرئيسية -->
+        <receiver
+            android:name=".LiveWidget"
+            android:exported="true"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_live_info" />
+        </receiver>
 
         <receiver
             android:name=".BootReceiver"

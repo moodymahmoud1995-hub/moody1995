@@ -2,6 +2,8 @@ package com.bawsala.mobile
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -68,7 +70,7 @@ class MainActivity : AppCompatActivity() {
         })
         connect()
         askNotifyPermission()
-        if (prefs.notify) NotifyService.start(this)
+        if (NotifyService.wanted(this)) NotifyService.start(this)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -212,6 +214,7 @@ class MainActivity : AppCompatActivity() {
                     revoked -> {
                         prefs.clearPairing()
                         NotifyService.stop(this)
+                        LiveWidget.updateAll(this, null, 0L, "الموبايل مش مربوط — افتح التطبيق")
                         showError("الموبايل ده اتشال من بوصلة على الكمبيوتر (أو الربط اتلغى).\n\nدوس «إعدادات الاتصال / اربط تاني» " +
                                   "واربطه من جديد.")
                     }
@@ -257,7 +260,7 @@ class MainActivity : AppCompatActivity() {
 
     // ---------------------------------------------------------------- الإشعارات
     private fun askNotifyPermission() {
-        if (Build.VERSION.SDK_INT >= 33 && prefs.notify &&
+        if (Build.VERSION.SDK_INT >= 33 && (prefs.notify || prefs.live) &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7)
@@ -270,11 +273,13 @@ class MainActivity : AppCompatActivity() {
             val ok = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
             if (!ok) {
                 prefs.notify = false
-                NotifyService.stop(this)
-            } else if (prefs.notify) {
-                NotifyService.start(this)
+                prefs.live = false
+                if (NotifyService.wanted(this)) NotifyService.start(this) else NotifyService.stop(this)
+            } else if (NotifyService.wanted(this)) {
+                NotifyService.start(this, refresh = true)
             }
             pushNotifyState()
+            pushLiveState()
         }
     }
 
@@ -288,10 +293,38 @@ class MainActivity : AppCompatActivity() {
             }
             NotifyService.start(this)
         } else {
-            NotifyService.stop(this)
+            if (NotifyService.wanted(this)) NotifyService.start(this) else NotifyService.stop(this)
         }
         pushNotifyState()
     }
+
+    /** L10: الصفقات لايف على شاشة القفل. */
+    private fun setLive(on: Boolean) {
+        prefs.live = on
+        if (on) {
+            if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this,
+                    Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7)
+                return
+            }
+            NotifyService.start(this, refresh = true)
+        } else {
+            if (NotifyService.wanted(this)) NotifyService.start(this, refresh = true) else NotifyService.stop(this)
+        }
+        pushLiveState()
+    }
+
+    private fun pushLiveState() {
+        if (::web.isInitialized) web.evaluateJavascript("window.bwLiveState && window.bwLiveState(${prefs.live})", null)
+    }
+
+    /** L10: يضيف مربع بوصلة على الشاشة الرئيسية (لو الشاشة الرئيسية بتسمح). */
+    private fun pinWidget(): Boolean = try {
+        val mgr = getSystemService(AppWidgetManager::class.java)
+        if (mgr != null && mgr.isRequestPinAppWidgetSupported) {
+            mgr.requestPinAppWidget(ComponentName(this, LiveWidget::class.java), null, null)
+        } else false
+    } catch (e: Exception) { false }
 
     private fun pushNotifyState() {
         if (::web.isInitialized) web.evaluateJavascript("window.bwNotifyState && window.bwNotifyState(${prefs.notify})", null)
@@ -308,6 +341,7 @@ class MainActivity : AppCompatActivity() {
     private fun forgetPc() {
         prefs.clearPairing()
         NotifyService.stop(this)
+        LiveWidget.updateAll(this, null, 0L, "الموبايل مش مربوط — افتح التطبيق")
         startActivity(Intent(this, SetupActivity::class.java))
         finish()
     }
@@ -319,6 +353,10 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun appVersion(): String = BuildConfig.VERSION_NAME
         @JavascriptInterface fun isNotify(): Boolean = prefs.notify
         @JavascriptInterface fun setNotify(on: Boolean) { main.post { this@MainActivity.setNotify(on) } }
+        @JavascriptInterface fun isLive(): Boolean = prefs.live
+        @JavascriptInterface fun setLive(on: Boolean) { main.post { this@MainActivity.setLive(on) } }
+        @JavascriptInterface fun pinWidget(): Boolean = this@MainActivity.pinWidget()
+        @JavascriptInterface fun hasWidget(): Boolean = LiveWidget.ids(this@MainActivity).isNotEmpty()
         @JavascriptInterface fun vibrate(ms: Int) { main.post { this@MainActivity.vibrate(ms) } }
         @JavascriptInterface fun openTailscale() { main.post { Ui.openTailscale(this@MainActivity) } }
         @JavascriptInterface fun connection() {

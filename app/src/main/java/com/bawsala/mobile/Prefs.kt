@@ -31,6 +31,20 @@ class Prefs(ctx: Context) {
         get() = sp.getBoolean("notify", true)
         set(v) = sp.edit().putBoolean("notify", v).apply()
 
+    /** L10: الصفقات لايف على شاشة القفل (إشعار ثابت بيتحدّث كل كام ثانية). */
+    var live: Boolean
+        get() = sp.getBoolean("live", true)
+        set(v) = sp.edit().putBoolean("live", v).apply()
+
+    /** آخر ملخص وصل من الكمبيوتر (للمربع على الشاشة الرئيسية لو الكمبيوتر مش بيرد). */
+    var liveSnap: String
+        get() = sp.getString("live_snap", "") ?: ""
+        set(v) = sp.edit().putString("live_snap", v).apply()
+
+    var liveAt: Long
+        get() = sp.getLong("live_at", 0L)
+        set(v) = sp.edit().putLong("live_at", v).apply()
+
     var lastSeq: Long
         get() = sp.getLong("seq", -1L)
         set(v) = sp.edit().putLong("seq", v).apply()
@@ -54,6 +68,6 @@ class Prefs(ctx: Context) {
         }
 
     fun clearPairing() {
-        sp.edit().remove("token").putLong("seq", -1L).remove("boot").apply()
+        sp.edit().remove("token").putLong("seq", -1L).remove("boot").remove("live_snap").remove("live_at").apply()
     }
 }
